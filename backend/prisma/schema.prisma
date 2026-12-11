@@ -1,0 +1,276 @@
+// =============================================================================
+//  Gouhary Academy — Prisma schema (PostgreSQL on Supabase or Neon)
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // pooled connection — runtime (Express)
+  directUrl = env("DIRECT_URL")   // direct connection — migrations & seed
+}
+
+// -----------------------------------------------------------------------------
+//  Enums
+// -----------------------------------------------------------------------------
+
+enum InquiryStatus {
+  NEW
+  CONTACTED
+  ENROLLED
+  ARCHIVED
+}
+
+enum MessageChannel {
+  EMAIL
+  WHATSAPP
+}
+
+enum MessageStatus {
+  SENT
+  FAILED
+}
+
+enum ArticleStatus {
+  DRAFT      // only visible in the admin
+  PUBLISHED  // visible on the public website
+}
+
+enum ProgramStatus {
+  OPEN       // accepting enrolments
+  UPCOMING   // announced, not yet open
+  FULL       // no seats left
+  ARCHIVED   // hidden from the public site
+}
+
+// -----------------------------------------------------------------------------
+//  Academy profile (single row) + announcements
+// -----------------------------------------------------------------------------
+
+model AcademyInfo {
+  id           Int      @id @default(1) // singleton row
+  name         String
+  tagline      String?
+  overview     String
+  mission      String
+  vision       String?
+  strengths    String[] // short bullet points for "Why Gouhary Academy"
+  highlights   Json?    // [{ label: "Students", value: "500+" }, ...]
+  phone        String?
+  whatsapp     String?
+  email        String?
+  address      String?
+  officeHours  String?
+  mapUrl       String?
+  facebookUrl  String?
+  instagramUrl String?
+  youtubeUrl   String?
+  logoUrl      String?
+  heroImageUrl String?
+  updatedAt    DateTime @updatedAt
+
+  @@map("academy_info")
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  title       String
+  body        String
+  imageUrl    String?
+  pinned      Boolean  @default(false)
+  isPublished Boolean  @default(true)
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, publishedAt])
+  @@map("announcements")
+}
+
+// -----------------------------------------------------------------------------
+//  Programs / courses
+// -----------------------------------------------------------------------------
+
+model Program {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  title       String
+  description String
+  category    String        // e.g. "Languages", "Mathematics", "Exam Prep"
+  level       String        // e.g. "Beginner", "Intermediate", "Grade 10–12"
+  schedule    String?       // e.g. "Sat & Tue · 5:00–7:00 PM"
+  duration    String?       // e.g. "12 weeks"
+  startDate      DateTime?  // first class of the next group (shown on /upcoming)
+  applicationUrl String?    // Google Form link → "Apply now" button
+  ageGroup    String?
+  fee         String?       // free text so you can show currency/notes
+  imageUrl    String?
+  isFeatured  Boolean       @default(false)
+  status      ProgramStatus @default(OPEN)
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  inquiries Inquiry[]
+
+  @@index([status])
+  @@index([category])
+  @@index([isFeatured])
+  @@map("programs")
+}
+
+// -----------------------------------------------------------------------------
+//  Student inquiries / enrolment requests
+// -----------------------------------------------------------------------------
+
+model Inquiry {
+  id              String        @id @default(cuid())
+  fullName        String
+  email           String
+  phone           String?
+  programId       String?
+  program         Program?      @relation(fields: [programId], references: [id], onDelete: SetNull)
+  programInterest String?       // snapshot of the program title at submit time
+  message         String?
+  status          InquiryStatus @default(NEW)
+  messages        StudentMessage[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([status])
+  @@index([createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([email])
+  @@map("inquiries")
+}
+
+// -----------------------------------------------------------------------------
+//  Articles / blog posts (managed from /admin/articles)
+// -----------------------------------------------------------------------------
+
+model Article {
+  id            String        @id @default(cuid())
+  slug          String        @unique
+  title         String
+  excerpt       String?       // short summary shown on the list page
+  content       String        // body text (simple formatting, see admin help)
+  coverImageUrl String?
+  videoUrl      String?       // YouTube link or .mp4 URL shown under the cover
+  author        String?
+  status        ArticleStatus @default(DRAFT)
+  publishedAt   DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@map("articles")
+}
+
+// -----------------------------------------------------------------------------
+//  Teachers (shown on the About page, managed from /admin/teachers)
+// -----------------------------------------------------------------------------
+
+model Teacher {
+  id             String   @id @default(cuid())
+  fullName       String
+  role           String?  // title, e.g. "Head of English"
+  subjects       String[] // e.g. ["IELTS", "General English"]
+  bio            String?
+  qualifications String?  // degrees, certificates, years of experience
+  photoUrl       String?
+  sortOrder      Int      @default(0)
+  isVisible      Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([isVisible, sortOrder])
+  @@map("teachers")
+}
+
+// -----------------------------------------------------------------------------
+//  Achievements (student results, awards, milestones)
+// -----------------------------------------------------------------------------
+
+model Achievement {
+  id          String    @id @default(cuid())
+  title       String
+  studentName String?   // first and last name of the student (optional)
+  description String?
+  date        DateTime? // when it happened (only the year is shown if you like)
+  category    String    @default("Milestones") // e.g. Student Results, Awards, Milestones
+  stat        String?   // highlight badge, e.g. "Band 8.0" or "100% pass rate"
+  imageUrl    String?
+  isFeatured  Boolean   @default(false) // also show on the home page
+  isVisible   Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([isVisible, date(sort: Desc)])
+  @@map("achievements")
+}
+
+// -----------------------------------------------------------------------------
+//  Staff: up to 4 managers (the Super Admin signs in with ADMIN_API_KEY)
+// -----------------------------------------------------------------------------
+
+model Manager {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String   // bcrypt hash — never returned by the API
+  isActive     Boolean  @default(true)
+  tokenVersion Int      @default(0) // bumped on password reset / suspension → old logins stop working
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("managers")
+}
+
+// -----------------------------------------------------------------------------
+//  Messages sent to students from /admin (email log + WhatsApp log)
+// -----------------------------------------------------------------------------
+
+model StudentMessage {
+  id             String         @id @default(cuid())
+  recipientName  String
+  recipientEmail String?
+  recipientPhone String?
+  subject        String
+  body           String
+  channel        MessageChannel
+  status         MessageStatus
+  errorMessage   String?        // why an email failed (if it did)
+  sentByName     String         // "Super Admin" or the manager's name
+  sentByRole     String         // SUPER_ADMIN | MANAGER
+  inquiryId      String?
+  inquiry        Inquiry?       @relation(fields: [inquiryId], references: [id], onDelete: SetNull)
+  createdAt      DateTime       @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([inquiryId])
+  @@map("student_messages")
+}
+
+// -----------------------------------------------------------------------------
+//  Uploaded pictures (from /admin "Upload from computer").
+//  Stored compressed (WebP, max 1600px) inside PostgreSQL so they survive deploys.
+//  Served publicly at  /api/media/<id>
+// -----------------------------------------------------------------------------
+
+model Media {
+  id         String   @id @default(cuid())
+  filename   String   // original file name, e.g. "teacher-sara.jpg"
+  mimeType   String   // e.g. "image/webp"
+  size       Int      // bytes after compression
+  width      Int?
+  height     Int?
+  data       Bytes
+  uploadedBy String   // "Super Admin" or the manager's name
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@map("media")
+}

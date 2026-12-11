@@ -1,0 +1,89 @@
+/* ===========================================================================
+ * DARK MODE — everything dark lives in this one file.
+ *
+ * How it works:
+ *   - The toggle button adds the class "dark" to <html>.
+ *   - Every rule below starts with ".dark", so it only applies in dark mode.
+ *   - We re-colour the LIGHT parts of the site (white cards, light borders,
+ *     dark text). The blue hero, footer and green/blue buttons already look
+ *     good on dark, so they are left alone.
+ *
+ * To change a dark colour, edit the --dm-… values below.
+ * ========================================================================= */
+
+.dark {
+  color-scheme: dark; /* dark scrollbars, date pickers, dropdowns */
+
+  --dm-bg: #0b0c22;        /* page background */
+  --dm-surface: #15173c;   /* cards, inputs, menus */
+  --dm-surface-2: #1e2150; /* hover, chips, table headers */
+  --dm-border: #2e3168;    /* borders and lines */
+  --dm-text: #eef0ff;      /* headings & main text */
+  --dm-text-2: #c9ccf2;    /* normal text */
+  --dm-muted: #9ea2d6;     /* secondary text */
+  --dm-faint: #6c70a8;     /* placeholders, hints */
+  --dm-green: #4fd98b;     /* green text (readable on dark) */
+  --dm-green-bg: #0f3626;  /* light-green chips → dark green */
+}
+
+/* ---------- Page background ---------- */
+.dark body,
+.dark .bg-paper {
+  background-color: var(--dm-bg);
+  color: var(--dm-text);
+}
+.dark .bg-paper\/85 { background-color: rgb(11 12 34 / 0.85); }
+
+/* ---------- Surfaces: cards, inputs, white boxes ---------- */
+.dark .bg-white,
+.dark .card,
+.dark .input,
+.dark .btn-ghost { background-color: var(--dm-surface); }
+.dark .bg-white\/95 { background-color: rgb(21 23 60 / 0.95); }
+.dark .bg-white\/60 { background-color: rgb(21 23 60 / 0.6); }
+
+.dark .bg-ink-50,
+.dark .bg-ink-50\/60,
+.dark .bg-ink-50\/70,
+.dark .hover\:bg-ink-50:hover,
+.dark .hover\:bg-white:hover { background-color: var(--dm-surface-2); }
+.dark .bg-ink-100 { background-color: var(--dm-border); } /* loading skeletons */
+
+/* ---------- Borders & rings ---------- */
+.dark .border-ink-100,
+.dark .border-ink-100\/80,
+.dark .border-ink-200,
+.dark .card,
+.dark .input,
+.dark .btn-ghost { border-color: var(--dm-border); }
+.dark .divide-ink-100 > :not(:last-child) { border-color: var(--dm-border); }
+.dark .ring-ink-200,
+.dark .ring-ink-300 { --tw-ring-color: var(--dm-border); }
+.dark .card { box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.6); }
+
+/* ---------- Text ---------- */
+.dark .text-ink-950,
+.dark .text-ink-900,
+.dark .text-ink-800,
+.dark .hover\:text-ink-900:hover,
+.dark .label,
+.dark .btn-ghost,
+.dark .input,
+.dark .text-\[\#2a2d9c\] { color: var(--dm-text); } /* last one = "Gouhary" in the logo */
+.dark .text-ink-700 { color: var(--dm-text-2); }
+.dark .text-ink-500 { color: var(--dm-muted); }
+.dark .text-ink-300,
+.dark .input::placeholder { color: var(--dm-faint); }
+
+/* Green text & chips */
+.dark .text-gold-700,
+.dark .text-gold-600,
+.dark .eyebrow,
+.dark .text-\[\#0a9a44\] { color: var(--dm-green); }
+.dark .bg-gold-100,
+.dark .bg-gold-100\/80,
+.dark .bg-gold-100\/60,
+.dark .bg-gold-100\/50 { background-color: var(--dm-green-bg); }
+
+/* Header bars and text that sit on white in light mode */
+.dark .ring-ink-900 { --tw-ring-color: var(--dm-text); }
